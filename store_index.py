@@ -1,46 +1,38 @@
-from dotenv import load_dotenv
 import os
-from src.helper import load_pdf_file, filter_to_minimal_docs, text_split, download_hugging_face_embeddings
-from pinecone import Pinecone
-from pinecone import ServerlessSpec 
-from langchain_pinecone import PineconeVectorStore
+import faiss
+import numpy as np
+from src.helper import load_pdf_file, text_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+import pickle
 
-load_dotenv()
+# Load and process data
+print("Loading and splitting PDF data...")
+extracted_data_gen = load_pdf_file(data='data/')
+all_metadata = list(text_split(extracted_data_gen))
 
+print(f"Total chunks: {len(all_metadata)}")
 
-PINECONE_API_KEY=os.environ.get('PINECONE_API_KEY')
-OPENAI_API_KEY=os.environ.get('OPENAI_API_KEY')
+# Generate "Embeddings" using TF-IDF (Torch-free)
+print("Generating TF-IDF vectors...")
+texts = [chunk.page_content for chunk in all_metadata]
+vectorizer = TfidfVectorizer(max_features=1024, stop_words='english')
+vectors = vectorizer.fit_transform(texts).toarray().astype('float32')
 
-os.environ["PINECONE_API_KEY"] = PINECONE_API_KEY
-os.environ["OPENAI_API_KEY"] = OPENAI_API_KEY
+# Create FAISS index
+print("Creating FAISS index...")
+dimension = vectors.shape[1]
+index = faiss.IndexFlatL2(dimension)
+index.add(vectors)
 
+# Save index and metadata
+print("Saving locally to 'faiss_index/'...")
+os.makedirs("faiss_index", exist_ok=True)
+faiss.write_index(index, "faiss_index/index.faiss")
 
-extracted_data=load_pdf_file(data='data/')
-filter_data = filter_to_minimal_docs(extracted_data)
-text_chunks=text_split(filter_data)
+with open("faiss_index/vectorizer.pkl", "wb") as f:
+    pickle.dump(vectorizer, f)
 
-embeddings = download_hugging_face_embeddings()
+with open("faiss_index/metadata.pkl", "wb") as f:
+    pickle.dump(all_metadata, f)
 
-pinecone_api_key = PINECONE_API_KEY
-pc = Pinecone(api_key=pinecone_api_key)
-
-
-
-index_name = "medical-chatbot"  # change if desired
-
-if not pc.has_index(index_name):
-    pc.create_index(
-        name=index_name,
-        dimension=384,
-        metric="cosine",
-        spec=ServerlessSpec(cloud="aws", region="us-east-1"),
-    )
-
-index = pc.Index(index_name)
-
-
-docsearch = PineconeVectorStore.from_documents(
-    documents=text_chunks,
-    index_name=index_name,
-    embedding=embeddings, 
-)
+print("Done!")

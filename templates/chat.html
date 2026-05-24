@@ -1,81 +1,911 @@
-<link href="//maxcdn.bootstrapcdn.com/bootstrap/4.1.1/css/bootstrap.min.css" rel="stylesheet" id="bootstrap-css">
-<script src="//maxcdn.bootstrapcdn.com/bootstrap/4.1.1/js/bootstrap.min.js"></script>
-<script src="//cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
-
 <!DOCTYPE html>
-<html>
-	<head>
-		<title>Chatbot</title>
-		<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css" integrity="sha384-MCw98/SFnGE8fJT3GXwEOngsV7Zt27NXFoaoApmYm81iuXoPkFOJwJ8ERdknLPMO" crossorigin="anonymous">
-		<link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.5.0/css/all.css" integrity="sha384-B4dIYHKNBt8Bc12p+WXckhzcICo0wtJAoU8YZTY5qE0Id1GSseTk6S+L3BlXeVIU" crossorigin="anonymous">
-		<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
-		<link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css')}}"/>
-	</head>
-	
-	
-	<body>
-		<div class="container-fluid h-100">
-			<div class="row justify-content-center h-100">		
-				<div class="col-md-8 col-xl-6 chat">
-					<div class="card">
-						<div class="card-header msg_head">
-							<div class="d-flex bd-highlight">
-								<div class="img_cont">
-									<img src="https://cdn-icons-png.flaticon.com/512/387/387569.png" class="rounded-circle user_img">
-									<!-- <img src="https://www.prdistribution.com/spirit/uploads/pressreleases/2019/newsreleases/d83341deb75c4c4f6b113f27b1e42cd8-chatbot-florence-already-helps-thousands-of-patients-to-remember-their-medication.png" class="rounded-circle user_img"> -->
-									<span class="online_icon"></span>
-								</div>
-								<div class="user_info">
-									<span>Medical Chatbot</span>
-									<p>Ask me anything!</p>
-								</div>
-							</div>
-						</div>
-						<div id="messageFormeight" class="card-body msg_card_body">
-							
-							
-						</div>
-						<div class="card-footer">
-							<form id="messageArea" class="input-group">
-                                <input type="text" id="text" name="msg" placeholder="Type your message..." autocomplete="off" class="form-control type_msg" required/>
-								<div class="input-group-append">
-									<button type="submit" id="send" class="input-group-text send_btn"><i class="fas fa-location-arrow"></i></button>
-								</div>
-							</form>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-		
-		<script>
-			$(document).ready(function() {
-				$("#messageArea").on("submit", function(event) {
-					const date = new Date();
-					const hour = date.getHours();
-					const minute = date.getMinutes();
-					const str_time = hour+":"+minute;
-					var rawText = $("#text").val();
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedPulse | Healthcare AI</title>
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css">
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css">
+</head>
+<body>
+    <div class="main-container">
+        <div class="app-wrapper">
+            <header>
+                <div class="header-avatar">
+                    <img src="{{ url_for('static', filename='img/doctor_avatar.png') }}" alt="Doctor">
+                    <div class="status-dot"></div>
+                </div>
+                <div class="header-info">
+                    <h1>Medical Chatbot</h1>
+                    <p id="header-subtitle">Ask me anything!</p>
+                </div>
+                <button type="button" id="voice-assistant-btn" class="voice-assistant-trigger" title="Real-time Voice Assistant">
+                    <i class="fas fa-headset"></i>
+                </button>
+                <button id="themeToggleBtn" title="Toggle Light/Dark Mode" style="margin-left: 10px; background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-main);"><i class="fas fa-sun"></i></button>
+                <button id="headerEmergencyBtn" title="Toggle Emergency Mode"><i class="fas fa-bell"></i></button>
+                <div id="action_menu_btn" style="margin-left: auto; cursor: pointer; color: var(--text-muted);"><i class="fas fa-ellipsis-v"></i></div>
+                
+                <div id="action_menu" style="display: none; position: absolute; top: 70px; right: 20px; background: var(--input-bg); border-radius: 16px; z-index: 100; min-width: 220px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid var(--border);">
+                    <ul style="list-style: none; padding: 8px 0; margin: 0;">
+                        <li id="openBMIModal" style="padding: 12px 20px; cursor: pointer; font-size: 0.9rem;"><i class="fas fa-weight" style="width: 24px; color: var(--accent);"></i> BMI Calculator</li>
+                        <li id="openMapModal" style="padding: 12px 20px; cursor: pointer; font-size: 0.9rem;"><i class="fas fa-map-marker-alt" style="width: 24px; color: var(--accent);"></i> Nearby Services</li>
+                        <li id="openSymptomModal" style="padding: 12px 20px; cursor: pointer; font-size: 0.9rem;"><i class="fas fa-stethoscope" style="width: 24px; color: var(--accent);"></i> Symptom Checker</li>
+                        <li id="openApptModal" style="padding: 12px 20px; cursor: pointer; font-size: 0.9rem;"><i class="fas fa-calendar-plus" style="width: 24px; color: var(--accent);"></i> Book Appointment</li>
+                        <li id="openMedScanModal" style="padding: 12px 20px; cursor: pointer; font-size: 0.9rem;"><i class="fas fa-camera" style="width: 24px; color: var(--accent);"></i> Medicine Scanner</li>
+                        <li id="openEmotionScanner" style="padding: 12px 20px; cursor: pointer; font-size: 0.9rem;"><i class="far fa-smile-beam" style="width: 24px; color: var(--accent);"></i> Emotion Scanner</li>
+                        <li id="openCalModal" style="padding: 12px 20px; cursor: pointer; font-size: 0.9rem;"><i class="fas fa-calendar-alt" style="width: 24px; color: var(--accent);"></i> My Calendar</li>
+                        <li><a href="{{ url_for('dashboard') }}" style="display: block; padding: 12px 20px; color: var(--text-color); text-decoration: none; font-size: 0.9rem;"><i class="fas fa-chart-line" style="width: 24px; color: var(--accent);"></i> My Dashboard</a></li>
+                        <li id="openHealthTip" style="padding: 12px 20px; cursor: pointer; font-size: 0.9rem;"><i class="fas fa-heartbeat" style="width: 24px; color: var(--accent);"></i> Daily Health Tip</li>
+                        <li style="border-top: 1px solid var(--border); margin: 8px 0;"></li>
+                        <li id="toggleEmergencyMode" style="padding: 12px 20px; cursor: pointer; font-size: 0.9rem; color: #ef4444;"><i class="fas fa-exclamation-triangle" style="width: 24px; color: #ef4444;"></i> Toggle Emergency Mode</li>
+                        <li id="toggleLiveDoctor" style="padding: 12px 20px; cursor: pointer; font-size: 0.9rem; color: #3b82f6;"><i class="fas fa-user-md" style="width: 24px; color: #3b82f6;"></i> Connect to Live Doctor</li>
+                        <li style="border-top: 1px solid var(--border); margin: 8px 0;"></li>
+                        <li><a href="{{ url_for('logout') }}" style="display: block; padding: 12px 20px; color: #ef4444; text-decoration: none; font-size: 0.9rem;"><i class="fas fa-sign-out-alt" style="width: 24px;"></i> Logout</a></li>
+                    </ul>
+                </div>
+            </header>
 
-					var userHtml = '<div class="d-flex justify-content-end mb-4"><div class="msg_cotainer_send">' + rawText + '<span class="msg_time_send">'+ str_time + '</span></div><div class="img_cont_msg"><img src="https://i.ibb.co/d5b84Xw/Untitled-design.png" class="rounded-circle user_img_msg"></div></div>';
-					
-					$("#text").val("");
-					$("#messageFormeight").append(userHtml);
+            <div id="messageFormeight" class="chat-view">
+                {% if not history %}
+                    <div class="text-center py-5 fade-in" style="color: var(--text-muted);">
+                        <i class="fas fa-hand-holding-medical mb-3" style="font-size: 2.5rem; opacity: 0.3;"></i>
+                        <p style="font-weight: 300;">Hello! How can I assist with your health today?</p>
+                    </div>
+                {% endif %}
+                {% for msg in history %}
+                    <div class="message-row {{ 'user' if msg.sender == 'user' else 'bot' }} fade-in">
+                        <div class="msg-avatar">
+                            {% if msg.sender == 'user' %}
+                                <i class="fas fa-user"></i>
+                            {% else %}
+                                <img src="{{ url_for('static', filename='img/doctor_avatar.png') }}" alt="Bot">
+                            {% endif %}
+                        </div>
+                        <div class="message {{ msg.sender }}">
+                            {{ msg.text }}
+                            {% if msg.file_path %}
+                                <br><a href="{{ msg.file_path }}" target="_blank" style="font-size: 0.75rem; color: var(--accent); text-decoration: underline; margin-top: 0.5rem; display: inline-block;">View Report</a>
+                            {% endif %}
+                            <span class="timestamp">{{ msg.timestamp if msg.timestamp else '' }}</span>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
 
-					$.ajax({
-						data: {
-							msg: rawText,	
-						},
-						type: "POST",
-						url: "/get",
-					}).done(function(data) {
-						var botHtml = '<div class="d-flex justify-content-start mb-4"><div class="img_cont_msg"><img src="https://cdn-icons-png.flaticon.com/512/387/387569.png" class="rounded-circle user_img_msg"></div><div class="msg_cotainer">' + data + '<span class="msg_time">' + str_time + '</span></div></div>';
-						$("#messageFormeight").append($.parseHTML(botHtml));
-					});
-					event.preventDefault();
-				});
-			});
-		</script>
-        
-    </body>
+            <div id="emergencyQuickActions" class="d-none" style="padding: 10px; background: rgba(239, 68, 68, 0.1); border-top: 2px solid #ef4444; display: flex; gap: 10px; overflow-x: auto; flex-shrink: 0;">
+                <button type="button" class="btn btn-sm btn-danger e-btn" data-query="How to perform CPR?">CPR</button>
+                <button type="button" class="btn btn-sm btn-danger e-btn" data-query="Someone is choking (Heimlich maneuver)">Choking</button>
+                <button type="button" class="btn btn-sm btn-danger e-btn" data-query="What to do for severe bleeding?">Bleeding</button>
+                <button type="button" class="btn btn-sm btn-danger e-btn" data-query="Poisoning emergency steps">Poisoning</button>
+            </div>
+
+            <div class="input-area">
+                <form id="messageArea" class="input-container" enctype="multipart/form-data">
+                    <button type="button" id="emoji-btn" class="icon-btn" title="Emoji">
+                        <i class="far fa-smile"></i>
+                    </button>
+                    <button type="button" id="voice-input-btn" class="icon-btn" title="Voice Input">
+                        <i class="fas fa-microphone"></i>
+                    </button>
+                    <label id="file-upload-label" title="Upload Health Report (PDF)">
+                        <i class="fas fa-file-medical"></i>
+                        <span class="file-badge" id="file-badge"></span>
+                        <input type="file" id="file-input" name="file" accept=".pdf,.jpg,.jpeg,.png" style="display:none;">
+                    </label>
+                    <select id="lang-select" class="lang-select" name="language" title="Language">
+                        <option value="en">🌐 EN</option>
+                        <option value="hi">हि HI</option>
+                        <option value="es">ES</option>
+                        <option value="fr">FR</option>
+                        <option value="ar">AR</option>
+                        <option value="zh-CN">ZH</option>
+                        <option value="de">DE</option>
+                        <option value="pt">PT</option>
+                        <option value="ru">RU</option>
+                        <option value="ja">JA</option>
+                        <option value="ta">TA</option>
+                        <option value="te">TE</option>
+                        <option value="bn">BN</option>
+                        <option value="ur">UR</option>
+                    </select>
+                    <input type="text" id="text" name="msg" placeholder="Type your message..." class="input-field" autocomplete="off" autofocus>
+                    <button type="button" id="tts-toggle" class="icon-btn" title="Toggle Voice Response">
+                        <i class="fas fa-volume-up"></i>
+                    </button>
+                    <button type="submit" class="send-btn" title="Send">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </form>
+                <!-- Emoji Picker Panel -->
+                <div id="emoji-panel" class="emoji-panel" style="display:none;">
+                    <div class="emoji-search-wrap"><input type="text" id="emoji-search" placeholder="Search emoji..." class="emoji-search"></div>
+                    <div class="emoji-grid" id="emoji-grid"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-time Voice Assistant Overlay -->
+        <div id="voice-overlay" class="voice-overlay" aria-hidden="true">
+            <div class="voice-panel">
+                <button type="button" id="voice-close" class="voice-close" title="End voice session"><i class="fas fa-times"></i></button>
+                <div class="voice-panel-header">
+                    <img src="{{ url_for('static', filename='img/doctor_avatar.png') }}" alt="" class="voice-panel-avatar">
+                    <div>
+                        <h2>Voice Assistant</h2>
+                        <p class="voice-panel-sub">Hands-free medical chat</p>
+                    </div>
+                </div>
+                <p id="voice-status" class="voice-status">Starting…</p>
+                <div class="voice-orb-wrap">
+                    <div id="voice-orb" class="voice-orb"></div>
+                    <canvas id="voice-visualizer" width="300" height="72"></canvas>
+                </div>
+                <p id="voice-transcript" class="voice-transcript"></p>
+                <p class="voice-hint">Speak naturally. I listen, answer aloud, then listen again.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal fade" id="bmiModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header border-0"><h5 class="modal-title font-weight-bold">BMI Calculator</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div><div class="modal-body">
+            <input type="number" id="bmiHeight" class="form-control mb-3 py-4" placeholder="Height (cm)" style="border-radius: 12px;">
+            <input type="number" id="bmiWeight" class="form-control mb-4 py-4" placeholder="Weight (kg)" style="border-radius: 12px;">
+            <div id="bmiResult" class="text-center d-none mb-4 p-3 rounded" style="background: rgba(0,0,0,0.2);"><h2 id="bmiValue" class="mb-0"></h2><p id="bmiLabel" class="text-muted small mb-0"></p></div>
+            <button id="calculateBMIBtn" class="btn btn-primary btn-block py-3" style="border-radius: 12px; font-weight: 600;">Calculate</button>
+        </div></div></div>
+    </div>
+
+    <div class="modal fade" id="mapModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content"><div class="modal-header border-0"><h5 class="modal-title font-weight-bold">Nearby Services</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div><div class="modal-body p-0">
+            <div id="map" style="height: 450px; border-bottom: 1px solid var(--border);"></div>
+            <div class="p-3 bg-transparent d-flex justify-content-center gap-3">
+                <button class="btn btn-outline-primary btn-sm search-amenity mx-1" data-type="hospital" style="border-radius: 20px; padding: 6px 20px;">Hospitals</button>
+                <button class="btn btn-outline-primary btn-sm search-amenity mx-1" data-type="pharmacy" style="border-radius: 20px; padding: 6px 20px;">Pharmacies</button>
+            </div>
+        </div></div></div>
+    </div>
+
+    <div class="modal fade" id="symptomModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header border-0"><h5 class="modal-title font-weight-bold">Symptom Checker</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div><div class="modal-body">
+            <textarea id="symptomInput" class="form-control mb-3" rows="4" placeholder="How are you feeling? List your symptoms..." style="border-radius: 12px; padding: 15px;"></textarea>
+            <div id="symptomResult" class="p-4 rounded d-none mb-3" style="background: rgba(0,0,0,0.2); font-size: 0.9rem; line-height: 1.6;"></div>
+            <button id="checkSymptomsBtn" class="btn btn-primary btn-block py-3" style="border-radius: 12px; font-weight: 600;">Run Assessment</button>
+        </div></div></div>
+    </div>
+
+    <!-- Appointment Booking Modal -->
+    <div class="modal fade" id="apptModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0"><h5 class="modal-title font-weight-bold"><i class="fas fa-calendar-plus mr-2" style="color:var(--accent)"></i>Book Appointment</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label style="font-size:0.85rem;color:var(--text-muted);">Date &amp; Time</label>
+                        <input type="datetime-local" id="apptDateTime" class="form-control" style="border-radius:12px;">
+                    </div>
+                    <div class="form-group">
+                        <label style="font-size:0.85rem;color:var(--text-muted);">Reason / Doctor Type</label>
+                        <input type="text" id="apptReason" class="form-control" placeholder="e.g. General Checkup, Dermatologist" style="border-radius:12px;">
+                    </div>
+                    <div id="apptMsg" class="d-none p-3 rounded mb-3" style="font-size:0.88rem;"></div>
+                    <button id="bookApptBtn" class="btn btn-primary btn-block py-3" style="border-radius:12px;font-weight:600;">Confirm Booking</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calendar View Modal -->
+    <div class="modal fade" id="calModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0"><h5 class="modal-title font-weight-bold"><i class="fas fa-calendar-alt mr-2" style="color:var(--accent)"></i>My Appointments</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body p-3">
+                    <h6 class="appt-history-title">Upcoming appointments</h6>
+                    <div id="appt-history-list" class="appt-history-list mb-3"></div>
+                    <div id="fullcalendar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Medicine Scanner Modal -->
+    <div class="modal fade" id="medScanModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0"><h5 class="modal-title font-weight-bold"><i class="fas fa-camera mr-2" style="color:var(--accent)"></i>Medicine Scanner</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body text-center">
+                    <p class="text-muted small">Upload a clear photo of a medicine label to extract its text and ask the AI about it.</p>
+                    <input type="file" id="medScanInput" accept="image/*" class="form-control mb-3" style="border-radius:12px;">
+                    <div id="medScanPreview" class="mb-3 d-none">
+                        <img id="medScanImage" src="" alt="Medicine Preview" style="max-width: 100%; max-height: 200px; border-radius: 12px; border: 1px solid var(--border);">
+                    </div>
+                    <button id="runMedScanBtn" class="btn btn-primary btn-block py-2 mb-3 d-none" style="border-radius:12px;font-weight:600;"><i class="fas fa-search mr-2"></i>Scan Text</button>
+                    <div id="medScanResultContainer" class="d-none text-left">
+                        <label class="font-weight-bold small">Extracted Text:</label>
+                        <textarea id="medScanResultText" class="form-control mb-3" rows="3" style="border-radius:12px; font-size: 0.85rem;"></textarea>
+                        <button id="askAIMedScanBtn" class="btn btn-success btn-block py-2" style="border-radius:12px;font-weight:600;"><i class="fas fa-robot mr-2"></i>Ask AI About This</button>
+                    </div>
+                    <div id="medScanLoading" class="d-none my-3">
+                        <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                        <p class="mt-2 small text-muted">Scanning image on your device... this may take a moment.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emotion Scanner Modal -->
+    <div class="modal fade" id="emotionModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0"><h5 class="modal-title font-weight-bold"><i class="far fa-smile-beam mr-2" style="color:var(--accent)"></i>AI Emotion Scanner</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body text-center">
+                    <p class="text-muted small">Allow webcam access to detect your current emotion.</p>
+                    <div id="emotionVideoContainer" style="position: relative; width: 100%; max-width: 400px; margin: 0 auto; border-radius: 12px; overflow: hidden; display: none;">
+                        <video id="emotionVideo" width="400" height="300" autoplay muted style="width: 100%; border-radius: 12px;"></video>
+                        <canvas id="emotionCanvas" style="position: absolute; top: 0; left: 0;"></canvas>
+                    </div>
+                    <div id="emotionLoading" class="my-3">
+                        <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                        <p class="mt-2 small text-muted">Loading AI Models...</p>
+                    </div>
+                    <div id="emotionResultContainer" class="d-none mt-3">
+                        <h4 id="detectedEmotionText" class="font-weight-bold" style="color: var(--accent);">Analyzing...</h4>
+                        <button id="sendEmotionBtn" class="btn btn-primary mt-2" style="border-radius: 12px;"><i class="fas fa-paper-plane mr-2"></i>Share Emotion with AI</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emergency SOS Button -->
+    <button id="emergencySOSBtn" title="Emergency SOS" style="position: fixed; bottom: 90px; left: 20px; width: 60px; height: 60px; border-radius: 50%; background-color: #ef4444; color: white; border: none; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4); z-index: 1000; font-size: 1.5rem; cursor: pointer; display: flex; justify-content: center; align-items: center; transition: transform 0.2s;">
+        <i class="fas fa-exclamation-triangle"></i>
+    </button>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.min.js"></script>
+    <script src="{{ url_for('static', filename='js/voice-assistant.js') }}"></script>
+    <script>
+        const AI_STREAMING = {{ 'true' if ai_streaming else 'false' }};
+        const AI_PROVIDER = "{{ ai_provider }}";
+        $(document).ready(function() {
+            let isEmergencyMode = false;
+            let isLiveDoctor = false;
+
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+                $("#themeToggleBtn i").removeClass("fa-sun").addClass("fa-moon");
+            }
+
+            $("#themeToggleBtn").click(function() {
+                const currentTheme = document.documentElement.getAttribute('data-theme');
+                if (currentTheme === 'light') {
+                    document.documentElement.removeAttribute('data-theme');
+                    localStorage.setItem('theme', 'dark');
+                    $(this).find('i').removeClass("fa-moon").addClass("fa-sun");
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'light');
+                    localStorage.setItem('theme', 'light');
+                    $(this).find('i').removeClass("fa-sun").addClass("fa-moon");
+                }
+            });
+
+            const chatBody = $("#messageFormeight");
+            chatBody.scrollTop(chatBody[0].scrollHeight);
+
+            if (AI_PROVIDER === 'openai') {
+                $('#header-subtitle').text('Real-time AI chat · streaming');
+            } else if (AI_PROVIDER === 'local') {
+                $('#header-subtitle').text('AI chat · local model (responses may take a minute)');
+            } else {
+                $('#header-subtitle').text('AI loading failed — add OPENAI_API_KEY to .env');
+            }
+
+            function getTime() {
+                const now = new Date();
+                return now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+            }
+
+            function escapeHtml(text) {
+                return $('<div>').text(text).html();
+            }
+
+            let ttsEnabled = true;
+            function speak(text) {
+                if (!ttsEnabled || !window.speechSynthesis) return;
+                window.speechSynthesis.cancel();
+                const utt = new SpeechSynthesisUtterance(String(text).replace(/<[^>]+>/g, ''));
+                utt.lang = $('#lang-select').val() || 'en-US';
+                utt.rate = 1; utt.pitch = 1;
+                window.speechSynthesis.speak(utt);
+            }
+
+            function sendChatMessage(rawText, options) {
+                options = options || {};
+                const voiceMode = options.voiceMode || false;
+                const onSuccess = options.onSuccess;
+                const onError = options.onError;
+                if (!rawText || !rawText.trim()) return;
+
+                const time = getTime();
+                const displayText = rawText.trim();
+                chatBody.find('.py-5').remove();
+
+                chatBody.append(`
+                    <div class="message-row user fade-in">
+                        <div class="msg-avatar"><i class="fas fa-user"></i></div>
+                        <div class="message user">${escapeHtml(displayText)}<span class="timestamp">${time}</span></div>
+                    </div>`).scrollTop(chatBody[0].scrollHeight);
+
+                const tid = "t-" + Date.now();
+                chatBody.append(`
+                    <div id="${tid}" class="message-row bot fade-in" style="opacity: 0.6">
+                        <div class="msg-avatar"><img src="/static/img/doctor_avatar.png" alt=""></div>
+                        <div class="message bot"><i class="fas fa-circle-notch fa-spin"></i></div>
+                    </div>`).scrollTop(chatBody[0].scrollHeight);
+
+                const formData = new FormData();
+                formData.append('msg', displayText);
+                formData.append('language', $('#lang-select').val() || 'en');
+                formData.append('voice_mode', voiceMode ? 'true' : 'false');
+                formData.append('is_emergency', isEmergencyMode ? 'true' : 'false');
+                formData.append('live_doctor', isLiveDoctor ? 'true' : 'false');
+
+                if (AI_STREAMING) {
+                    const bid = 'stream-' + Date.now();
+                    $("#" + tid).replaceWith('<div id="' + bid + '" class="message-row bot fade-in"><div class="msg-avatar"><img src="/static/img/doctor_avatar.png" alt=""></div><div class="message bot"><span class="stream-text"></span><span class="timestamp">' + getTime() + '</span></div></div>');
+                    fetch('/get_stream', { method: 'POST', body: formData, credentials: 'same-origin' })
+                        .then(function(res) {
+                            if (!res.ok) throw new Error('stream failed');
+                            var reader = res.body.getReader();
+                            var decoder = new TextDecoder();
+                            var full = '';
+                            function pump() {
+                                return reader.read().then(function(chunk) {
+                                    if (chunk.done) {
+                                        $("#" + bid).remove();
+                                        chatBody.append('<div class="message-row bot fade-in"><div class="msg-avatar"><img src="/static/img/doctor_avatar.png" alt=""></div><div class="message bot">' + escapeHtml(full) + '<span class="timestamp">' + getTime() + '</span></div></div>').scrollTop(chatBody[0].scrollHeight);
+                                        if (!voiceMode) speak(full);
+                                        if (onSuccess) onSuccess(full);
+                                        return;
+                                    }
+                                    full += decoder.decode(chunk.value, { stream: true });
+                                    $('#' + bid + ' .stream-text').text(full);
+                                    chatBody.scrollTop(chatBody[0].scrollHeight);
+                                    return pump();
+                                });
+                            }
+                            return pump();
+                        })
+                        .catch(function() {
+                            $("#" + bid).remove();
+                            chatBody.append('<div class="message-row bot fade-in"><div class="msg-avatar"><img src="/static/img/doctor_avatar.png" alt=""></div><div class="message bot">⚠️ An error occurred.<span class="timestamp">' + getTime() + '</span></div></div>').scrollTop(chatBody[0].scrollHeight);
+                            if (onError) onError();
+                        });
+                    return;
+                }
+
+                $.ajax({
+                    url: '/get',
+                    method: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function(data) {
+                        $("#" + tid).remove();
+                        chatBody.append(`
+                            <div class="message-row bot fade-in">
+                                <div class="msg-avatar"><img src="/static/img/doctor_avatar.png" alt=""></div>
+                                <div class="message bot">${escapeHtml(data)}<span class="timestamp">${getTime()}</span></div>
+                            </div>`).scrollTop(chatBody[0].scrollHeight);
+                        if (!voiceMode) speak(data);
+                        if (onSuccess) onSuccess(data);
+                    },
+                    error: function() {
+                        $("#" + tid).remove();
+                        const err = 'An error occurred. Please try again.';
+                        chatBody.append(`
+                            <div class="message-row bot fade-in">
+                                <div class="msg-avatar"><img src="/static/img/doctor_avatar.png" alt=""></div>
+                                <div class="message bot">⚠️ ${err}<span class="timestamp">${getTime()}</span></div>
+                            </div>`).scrollTop(chatBody[0].scrollHeight);
+                        if (onError) onError();
+                    }
+                });
+            }
+
+            if (window.initVoiceAssistant) {
+                window.initVoiceAssistant({
+                    sendChatMessage: sendChatMessage,
+                    getLang: () => $('#lang-select').val() || 'en',
+                    chatBody: chatBody,
+                    getTime: getTime
+                });
+            }
+
+            $("#action_menu_btn").click(function(e) { e.stopPropagation(); $("#action_menu").toggle(); });
+            $(document).click((e) => {
+                if (!$(e.target).closest('#emoji-panel,#emoji-btn').length) $("#emoji-panel").hide();
+                $("#action_menu").hide();
+            });
+
+            // ── Emoji Picker ──────────────────────────────────────────────
+            const EMOJIS = ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','🥸','😎','🤓','🧐','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','☠️','💩','🤡','👹','👺','👻','👽','👾','🤖','👋','🤚','🖐️','✋','🖖','👌','🤌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','🖕','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','🫶','👐','🤲','🤝','🙏','✍️','💅','🤳','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','🫀','🫁','🧠','🦷','🦴','👀','👁️','👅','👄','💋','🩸','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','☮️','✝️','☪️','🕉️','✡️','🔯','🕎','☯️','🛐','⛎','♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓','🆔','⚕️','♻️','⚜️','🔱','📛','🔰','⭕','✅','❌','❎','〽️','✳️','✴️','❇️','💯','🌡️','🩺','💊','💉','🩹','🩻','🏥','🧬','🔬','🧪'];
+            let filteredEmojis = [...EMOJIS];
+
+            function renderEmojis(list) {
+                const grid = $('#emoji-grid');
+                grid.empty();
+                list.forEach(e => {
+                    const btn = $('<button class="emoji-item">').text(e);
+                    btn.on('click', function(ev) { ev.stopPropagation(); const inp = $('#text'); inp.val(inp.val() + e); inp.focus(); });
+                    grid.append(btn);
+                });
+            }
+            renderEmojis(EMOJIS);
+
+            $('#emoji-btn').on('click', function(e) { e.stopPropagation(); $('#emoji-panel').toggle(); });
+            $('#emoji-search').on('input', function() {
+                const q = $(this).val().toLowerCase();
+                renderEmojis(q ? EMOJIS.filter(em => em.includes(q)) : EMOJIS);
+            });
+
+            // ── Dictation mic (single utterance → text field) ─────────────
+            let dictation = null;
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                dictation = new SpeechRec();
+                dictation.interimResults = true;
+                dictation.onresult = e => {
+                    let t = '';
+                    for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+                    $('#text').val(t);
+                };
+                dictation.onend = () => { $('#voice-input-btn').removeClass('recording').find('i').removeClass('fa-stop-circle').addClass('fa-microphone'); };
+            }
+            $('#voice-input-btn').on('click', function() {
+                if (!dictation) { alert('Speech recognition not supported in this browser.'); return; }
+                dictation.lang = ($('#lang-select').val() || 'en') + '-US';
+                if ($(this).hasClass('recording')) { dictation.stop(); }
+                else { dictation.start(); $(this).addClass('recording').find('i').removeClass('fa-microphone').addClass('fa-stop-circle'); }
+            });
+
+            $('#tts-toggle').on('click', function() {
+                ttsEnabled = !ttsEnabled;
+                $(this).toggleClass('muted').find('i').toggleClass('fa-volume-up fa-volume-mute');
+                if (!ttsEnabled) window.speechSynthesis.cancel();
+            });
+
+            // ── File Upload / Health Report ───────────────────────────────
+            $('#file-input').on('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    const badge = $('#file-badge');
+                    badge.text(file.name.length > 14 ? file.name.substr(0,12)+'…' : file.name).show();
+                }
+            });
+
+            // ── Appointment Booking ───────────────────────────────────────
+            let calendar = null;
+
+            function refreshAppointmentList() {
+                $.getJSON('/get_appointments').done(function(events) {
+                    const list = $('#appt-history-list');
+                    if (!events || !events.length) {
+                        list.html('<p class="appt-empty">No appointments yet. Book one from the menu.</p>');
+                        return;
+                    }
+                    const sorted = events.slice().sort((a, b) => new Date(a.start) - new Date(b.start));
+                    let html = '<ul class="appt-list">';
+                    sorted.forEach(function(ev) {
+                        const d = new Date(ev.start);
+                        const when = d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+                        html += '<li><span class="appt-list-title">' + $('<div>').text(ev.title).html() + '</span>';
+                        html += '<span class="appt-list-date">' + when + '</span></li>';
+                    });
+                    html += '</ul>';
+                    list.html(html);
+                }).fail(function() {
+                    $('#appt-history-list').html('<p class="appt-empty">Could not load appointments.</p>');
+                });
+            }
+
+            function initCalendar() {
+                if (calendar) return;
+                const el = document.getElementById('fullcalendar');
+                if (!el) return;
+                calendar = new FullCalendar.Calendar(el, {
+                    initialView: 'dayGridMonth',
+                    themeSystem: 'standard',
+                    headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek' },
+                    height: 420,
+                    eventTimeFormat: { hour: 'numeric', minute: '2-digit', meridiem: 'short' },
+                    eventClick: function(info) {
+                        if (confirm('Download this appointment as .ics calendar file?')) {
+                            window.location = '/download_ics/' + info.event.id;
+                        }
+                    },
+                    events: '/get_appointments'
+                });
+                calendar.render();
+            }
+
+            function refreshCalendar() {
+                initCalendar();
+                if (calendar) {
+                    calendar.updateSize();
+                    calendar.refetchEvents();
+                }
+            }
+
+            $('#openApptModal').on('click', () => { $('#action_menu').hide(); $('#apptModal').modal('show'); });
+            $('#openCalModal').on('click', () => { $('#action_menu').hide(); $('#calModal').modal('show'); });
+
+            $('#calModal').on('shown.bs.modal', function() {
+                setTimeout(function() {
+                    refreshCalendar();
+                    refreshAppointmentList();
+                }, 200);
+            });
+
+            $('#bookApptBtn').on('click', function() {
+                const dt = $('#apptDateTime').val(), reason = $('#apptReason').val();
+                if (!dt) { alert('Please select a date and time.'); return; }
+                $.ajax({
+                    url: '/book_appointment', method: 'POST', contentType: 'application/json',
+                    data: JSON.stringify({ date_time: dt, reason: reason }),
+                    success: function(d) {
+                        if (d.success) {
+                            $('#apptMsg').text('Appointment booked successfully!').removeClass('d-none text-danger').addClass('text-success').show();
+                            $('#apptDateTime').val('');
+                            $('#apptReason').val('');
+                            refreshAppointmentList();
+                            refreshCalendar();
+                            setTimeout(function() { $('#apptModal').modal('hide'); $('#apptMsg').addClass('d-none'); }, 2000);
+                        } else {
+                            $('#apptMsg').text(d.error || 'Booking failed.').removeClass('d-none text-success').addClass('text-danger').show();
+                        }
+                    },
+                    error: function() {
+                        $('#apptMsg').text('Booking failed. Try again.').removeClass('d-none text-success').addClass('text-danger').show();
+                    }
+                });
+            });
+            // re-open from calendar modal
+            $('#calModal').on('click', '#open-book-from-cal', () => { $('#calModal').modal('hide'); $('#apptModal').modal('show'); });
+
+            // BMI
+            $("#openBMIModal").click(() => { $("#action_menu").hide(); $("#bmiModal").modal("show"); });
+            $("#calculateBMIBtn").click(() => {
+                const h = $("#bmiHeight").val()/100, w = $("#bmiWeight").val();
+                if(!h||!w) return;
+                const bmi = (w/(h*h)).toFixed(1);
+                $("#bmiValue").text(bmi);
+                $("#bmiLabel").text(bmi < 18.5 ? "Underweight" : bmi < 25 ? "Normal Weight" : "Overweight");
+                $("#bmiResult").removeClass("d-none");
+            });
+
+            // Map
+            let map, markers = [];
+            $("#openMapModal").click(() => {
+                $("#action_menu").hide(); $("#mapModal").modal("show");
+                setTimeout(() => {
+                    if(!map) {
+                        map = L.map('map').setView([0,0], 2);
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+                    }
+                    if(navigator.geolocation) {
+                        navigator.geolocation.getCurrentPosition(p => {
+                            const lat = p.coords.latitude, lon = p.coords.longitude;
+                            map.setView([lat, lon], 13);
+                            L.marker([lat, lon]).addTo(map).bindPopup("Your Location").openPopup();
+                        });
+                    }
+                }, 500);
+            });
+
+            $(".search-amenity").click(function() {
+                const type = $(this).data('type'), center = map.getCenter();
+                const query = `[out:json];nwr["amenity"="${type}"](around:5000,${center.lat},${center.lng});out center;`;
+                $.get("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(query), data => {
+                    markers.forEach(m => map.removeLayer(m));
+                    data.elements.forEach(e => {
+                        const m = L.marker([e.lat || e.center.lat, e.lon || e.center.lng]).addTo(map)
+                            .bindPopup(e.tags.name || type);
+                        markers.push(m);
+                    });
+                });
+            });
+
+            // Symptoms
+            $("#openSymptomModal").click(() => { $("#action_menu").hide(); $("#symptomModal").modal("show"); });
+            $("#checkSymptomsBtn").click(() => {
+                const s = $("#symptomInput").val(); if(!s) return;
+                $("#symptomResult").html('<i class="fas fa-spinner fa-spin mr-2"></i> Analyzing symptoms...').removeClass("d-none");
+                $.post("/check_symptoms", {symptoms: s}, d => $("#symptomResult").html('<strong>Assessment:</strong><br>' + d.assessment));
+            });
+
+            $("#messageArea").on("submit", function(e) {
+                e.preventDefault();
+                const rawText = $("#text").val();
+                const fileInput = $("#file-input")[0];
+                const hasFile = fileInput.files && fileInput.files.length > 0;
+                if (!rawText && !hasFile) return;
+                if (!hasFile && rawText.trim()) {
+                    sendChatMessage(rawText, { voiceMode: false });
+                    $("#text").val("");
+                    return;
+                }
+                const time = getTime();
+                const displayText = rawText || '📎 ' + fileInput.files[0].name;
+                chatBody.find('.py-5').remove();
+
+                const userHtml = `
+                    <div class="message-row user fade-in">
+                        <div class="msg-avatar"><i class="fas fa-user"></i></div>
+                        <div class="message user">${displayText}<span class="timestamp">${time}</span></div>
+                    </div>`;
+
+                chatBody.append(userHtml).scrollTop(chatBody[0].scrollHeight);
+                $("#text").val("");
+                $('#file-badge').hide(); $('#file-input').val('');
+
+                const tid = "t-" + Date.now();
+                const loadingHtml = `
+                    <div id="${tid}" class="message-row bot fade-in" style="opacity: 0.6">
+                        <div class="msg-avatar"><img src="/static/img/doctor_avatar.png"></div>
+                        <div class="message bot"><i class="fas fa-circle-notch fa-spin"></i></div>
+                    </div>`;
+                
+                chatBody.append(loadingHtml).scrollTop(chatBody[0].scrollHeight);
+
+                const formData = new FormData();
+                formData.append('msg', rawText);
+                formData.append('language', $('#lang-select').val() || 'en');
+                formData.append('is_emergency', isEmergencyMode ? 'true' : 'false');
+                formData.append('live_doctor', isLiveDoctor ? 'true' : 'false');
+                if (fileInput.files && fileInput.files[0]) formData.append('file', fileInput.files[0]);
+
+                $.ajax({
+                    url: '/get',
+                    method: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function(data) {
+                        $("#" + tid).remove();
+                        const botHtml = `
+                            <div class="message-row bot fade-in">
+                                <div class="msg-avatar"><img src="/static/img/doctor_avatar.png"></div>
+                                <div class="message bot">${data}<span class="timestamp">${getTime()}</span></div>
+                            </div>`;
+                        chatBody.append(botHtml).scrollTop(chatBody[0].scrollHeight);
+                        speak(data);
+                    },
+                    error: function() {
+                        $("#" + tid).remove();
+                        chatBody.append(`<div class="message-row bot fade-in"><div class="msg-avatar"><img src="/static/img/doctor_avatar.png"></div><div class="message bot">⚠️ An error occurred. Please try again.<span class="timestamp">${getTime()}</span></div></div>`).scrollTop(chatBody[0].scrollHeight);
+                    }
+                });
+            });
+            // Medicine Scanner Logic
+            $("#openMedScanModal").click(() => { $("#action_menu").hide(); $("#medScanModal").modal("show"); });
+            
+            let currentMedImage = null;
+            $("#medScanInput").on("change", function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(ev) {
+                        $("#medScanImage").attr("src", ev.target.result);
+                        $("#medScanPreview").removeClass("d-none");
+                        $("#runMedScanBtn").removeClass("d-none");
+                        $("#medScanResultContainer").addClass("d-none");
+                        currentMedImage = file;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            $("#runMedScanBtn").click(async () => {
+                if (!currentMedImage) return;
+                $("#runMedScanBtn").addClass("d-none");
+                $("#medScanLoading").removeClass("d-none");
+                $("#medScanResultContainer").addClass("d-none");
+                
+                try {
+                    const worker = await Tesseract.createWorker('eng');
+                    const ret = await worker.recognize(currentMedImage);
+                    await worker.terminate();
+                    
+                    const text = ret.data.text.trim();
+                    if (text) {
+                        $("#medScanResultText").val(text);
+                        $("#medScanResultContainer").removeClass("d-none");
+                    } else {
+                        alert("Could not extract any text from the image.");
+                        $("#runMedScanBtn").removeClass("d-none");
+                    }
+                } catch(err) {
+                    alert("Error scanning image: " + err.message);
+                    $("#runMedScanBtn").removeClass("d-none");
+                } finally {
+                    $("#medScanLoading").addClass("d-none");
+                }
+            });
+
+            $("#askAIMedScanBtn").click(() => {
+                const txt = $("#medScanResultText").val().trim();
+                if (txt) {
+                    $("#medScanModal").modal("hide");
+                    $("#text").val(`What is this medicine and what is it used for? Details: ${txt}`);
+                    $("#messageArea").submit();
+                }
+            });
+
+            // Emergency SOS Logic
+            $("#emergencySOSBtn").click(() => {
+                if (confirm("🚨 EMERGENCY SOS 🚨\n\nAre you sure you want to trigger an emergency alert? This will share your location.")) {
+                    if (navigator.geolocation) {
+                        navigator.geolocation.getCurrentPosition(
+                            (pos) => {
+                                $.ajax({
+                                    url: '/emergency_sos',
+                                    method: 'POST',
+                                    contentType: 'application/json',
+                                    data: JSON.stringify({
+                                        lat: pos.coords.latitude,
+                                        lon: pos.coords.longitude
+                                    }),
+                                    success: function(res) {
+                                        if (res.success) alert(res.message);
+                                        else alert("Error: " + res.error);
+                                    },
+                                    error: function() {
+                                        alert("Failed to connect to emergency services.");
+                                    }
+                                });
+                            },
+                            (err) => {
+                                alert("Emergency SOS needs location access to work properly.");
+                            }
+                        );
+                    } else {
+                        alert("Geolocation is not supported by your browser.");
+                    }
+                }
+            });
+
+            // New Features Logic
+            function setEmergencyMode(active) {
+                isEmergencyMode = active;
+                if(isEmergencyMode) {
+                    $("header").css({"background": "#fee2e2", "border-bottom": "2px solid #ef4444"});
+                    $("#emergencyQuickActions").removeClass("d-none");
+                    $("#headerEmergencyBtn").addClass("active");
+                    alert("Emergency Mode Activated. The AI will now provide direct, life-saving instructions.");
+                } else {
+                    $("header").css({"background": "", "border-bottom": ""});
+                    $("#emergencyQuickActions").addClass("d-none");
+                    $("#headerEmergencyBtn").removeClass("active");
+                    alert("Emergency Mode Deactivated.");
+                }
+            }
+
+            $("#toggleEmergencyMode").click(() => {
+                $("#action_menu").hide();
+                setEmergencyMode(!isEmergencyMode);
+            });
+
+            $("#headerEmergencyBtn").click(() => {
+                setEmergencyMode(!isEmergencyMode);
+            });
+
+            $("#toggleLiveDoctor").click(() => {
+                isLiveDoctor = !isLiveDoctor;
+                $("#action_menu").hide();
+                if(isLiveDoctor) {
+                    $("#header-subtitle").text("Connected to Dr. Smith (Live)");
+                    $("header .header-avatar img").attr("src", "/static/img/doctor_avatar.png");
+                    alert("Connected to Live Doctor.");
+                } else {
+                    $("#header-subtitle").text("Ask me anything!");
+                    alert("Disconnected from Live Doctor.");
+                }
+            });
+
+            $(".e-btn").click(function() {
+                const q = $(this).data("query");
+                $("#text").val(q);
+                $("#messageArea").submit();
+            });
+
+            $("#openHealthTip").click(() => {
+                $("#action_menu").hide();
+                chatBody.append(`<div class="message-row bot fade-in"><div class="msg-avatar"><img src="/static/img/doctor_avatar.png"></div><div class="message bot"><i class="fas fa-spinner fa-spin"></i> Getting health tip...</div></div>`).scrollTop(chatBody[0].scrollHeight);
+                $.get("/get_health_tip", function(data) {
+                    chatBody.find('.fa-spinner').closest('.message-row').remove();
+                    if(data.success) {
+                        chatBody.append(`<div class="message-row bot fade-in"><div class="msg-avatar"><img src="/static/img/doctor_avatar.png"></div><div class="message bot">💡 <strong>Daily Health Tip:</strong><br>${data.tip}<span class="timestamp">${getTime()}</span></div></div>`).scrollTop(chatBody[0].scrollHeight);
+                        speak(data.tip);
+                    }
+                });
+            });
+
+            // Emotion Scanner Logic
+            let emotionStream = null;
+            let emotionDetectionInterval = null;
+            let currentEmotion = "Neutral";
+
+            $("#openEmotionScanner").click(async () => {
+                $("#action_menu").hide();
+                $("#emotionModal").modal("show");
+                
+                $("#emotionLoading").removeClass("d-none");
+                $("#emotionVideoContainer").hide();
+                $("#emotionResultContainer").addClass("d-none");
+                
+                try {
+                    await faceapi.nets.tinyFaceDetector.loadFromUri('https://justadudewhohacks.github.io/face-api.js/models');
+                    await faceapi.nets.faceExpressionNet.loadFromUri('https://justadudewhohacks.github.io/face-api.js/models');
+                    
+                    emotionStream = await navigator.mediaDevices.getUserMedia({ video: {} });
+                    const video = document.getElementById('emotionVideo');
+                    video.srcObject = emotionStream;
+                    
+                    $("#emotionLoading").addClass("d-none");
+                    $("#emotionVideoContainer").show();
+                    $("#emotionResultContainer").removeClass("d-none");
+                    
+                    video.addEventListener('play', () => {
+                        const canvas = document.getElementById('emotionCanvas');
+                        const displaySize = { width: video.width, height: video.height };
+                        faceapi.matchDimensions(canvas, displaySize);
+                        
+                        emotionDetectionInterval = setInterval(async () => {
+                            const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions()).withFaceExpressions();
+                            const resizedDetections = faceapi.resizeResults(detections, displaySize);
+                            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+                            
+                            if (detections.length > 0) {
+                                const expressions = detections[0].expressions;
+                                const maxEmotion = Object.keys(expressions).reduce((a, b) => expressions[a] > expressions[b] ? a : b);
+                                currentEmotion = maxEmotion.charAt(0).toUpperCase() + maxEmotion.slice(1);
+                                $("#detectedEmotionText").text("Emotion: " + currentEmotion);
+                            } else {
+                                $("#detectedEmotionText").text("No face detected.");
+                            }
+                        }, 500);
+                    });
+                } catch(err) {
+                    $("#emotionLoading").addClass("d-none");
+                    alert("Error initializing Emotion Scanner: " + err.message);
+                }
+            });
+
+            $('#emotionModal').on('hidden.bs.modal', function () {
+                if(emotionDetectionInterval) clearInterval(emotionDetectionInterval);
+                if(emotionStream) emotionStream.getTracks().forEach(track => track.stop());
+            });
+
+            $("#sendEmotionBtn").click(() => {
+                $("#emotionModal").modal("hide");
+                $("#text").val(`My current detected facial emotion is ${currentEmotion}. Can you provide some contextual advice or support based on this mood?`);
+                $("#messageArea").submit();
+            });
+        });
+    </script>
+
+</body>
 </html>

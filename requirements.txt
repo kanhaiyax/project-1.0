@@ -7,3 +7,9 @@ langchain-pinecone==0.2.8
 langchain-openai==0.3.24
 langchain-community==0.3.26
 -e .
+Flask-SQLAlchemy
+Flask-Login
+Werkzeug
+ics
+deep-translator
+pdfplumber

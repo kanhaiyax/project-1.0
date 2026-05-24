@@ -1,49 +1,35 @@
-from langchain.document_loaders import PyPDFLoader, DirectoryLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain.embeddings import HuggingFaceEmbeddings
+from pypdf import PdfReader
+import os
 from typing import List
-from langchain.schema import Document
 
+class Document:
+    def __init__(self, page_content, metadata=None):
+        self.page_content = page_content
+        self.metadata = metadata or {}
 
-#Extract Data From the PDF File
+#Extract Data From the PDF File (Memory efficient)
 def load_pdf_file(data):
-    loader= DirectoryLoader(data,
-                            glob="*.pdf",
-                            loader_cls=PyPDFLoader)
+    for file in os.listdir(data):
+        if file.endswith(".pdf"):
+            path = os.path.join(data, file)
+            reader = PdfReader(path)
+            for page_num, page in enumerate(reader.pages):
+                text = page.extract_text()
+                if text:
+                    yield Document(page_content=text, metadata={"source": path, "page": page_num})
 
-    documents=loader.load()
-
-    return documents
-
-
-
-def filter_to_minimal_docs(docs: List[Document]) -> List[Document]:
-    """
-    Given a list of Document objects, return a new list of Document objects
-    containing only 'source' in metadata and the original page_content.
-    """
-    minimal_docs: List[Document] = []
-    for doc in docs:
-        src = doc.metadata.get("source")
-        minimal_docs.append(
-            Document(
-                page_content=doc.page_content,
-                metadata={"source": src}
-            )
-        )
-    return minimal_docs
-
-
-
-#Split the Data into Text Chunks
-def text_split(extracted_data):
-    text_splitter=RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=20)
-    text_chunks=text_splitter.split_documents(extracted_data)
-    return text_chunks
-
-
-
-#Download the Embeddings from HuggingFace 
-def download_hugging_face_embeddings():
-    embeddings=HuggingFaceEmbeddings(model_name='sentence-transformers/all-MiniLM-L6-v2')  #this model return 384 dimensions
-    return embeddings
+#Split the Data into Text Chunks (Memory efficient generator)
+def text_split(extracted_data_generator):
+    chunk_size = 500
+    chunk_overlap = 20
+    
+    for doc in extracted_data_generator:
+        text = doc.page_content
+        start = 0
+        while start < len(text):
+            end = start + chunk_size
+            chunk = text[start:end]
+            yield Document(page_content=chunk, metadata=doc.metadata)
+            start += chunk_size - chunk_overlap
+            if start >= len(text):
+                break

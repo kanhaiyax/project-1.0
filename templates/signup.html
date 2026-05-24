@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sign Up | MedPulse AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <h2>MedPulse AI</h2>
+            <p class="auth-subtitle">Create a new account to get started.</p>
+            
+            {% with messages = get_flashed_messages() %}
+              {% if messages %}
+                {% for message in messages %}
+                  <div style="color: #ef4444; font-size: 0.875rem; margin-bottom: 1.5rem; background: rgba(239, 68, 68, 0.1); padding: 10px; border-radius: 8px;">{{ message }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <form action="/signup" method="POST">
+                <div class="input-group">
+                    <input type="text" name="username" class="auth-input" placeholder="Choose a Username" required autofocus>
+                    <i class="fas fa-user input-icon"></i>
+                </div>
+                <div class="input-group">
+                    <input type="password" name="password" class="auth-input" placeholder="Create a Password" required>
+                    <i class="fas fa-lock input-icon"></i>
+                </div>
+                <button type="submit" class="auth-btn">Create Account</button>
+            </form>
+            <a href="/login" class="small-link">Already have an account? Log in</a>
+        </div>
+    </div>
+</body>
+</html>
